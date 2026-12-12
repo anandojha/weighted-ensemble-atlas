@@ -231,13 +231,13 @@
   var cam = {
     theta: 0.62,
     phi: 1.24,
-    radius: 72.0,
+    radius: window.innerWidth <= 860 ? 96.0 : 72.0,
     tx: 0.0,
     ty: 5.0,
     tz: 0.0,
     goalTheta: 0.62,
     goalPhi: 1.24,
-    goalRadius: 72.0,
+    goalRadius: window.innerWidth <= 860 ? 96.0 : 72.0,
     goalTx: 0.0,
     goalTy: 5.0,
     goalTz: 0.0,
@@ -249,6 +249,15 @@
     lastY: 0,
     moved: false
   };
+
+  function syncMobilePanelState() {
+    var hudEl = document.getElementById("hud");
+    var hudMob = hudEl && hudEl.classList.contains("mobile-open");
+    var anyOpen = Boolean(state.activeDrawer || state.storyOpen || state.selectedNode >= 0 || hudMob);
+    document.body.classList.toggle("panel-open", anyOpen);
+    var tog = document.getElementById("hud-toggle");
+    if (tog) tog.classList.toggle("active", Boolean(hudMob));
+  }
 
   var VERT_POINTS = [
     "attribute float aSize;",
@@ -757,13 +766,14 @@
     return null;
   }
 
-  function pickNodeAtScreen(clientX, clientY) {
+  function pickNodeAtScreen(clientX, clientY, isTouch) {
     if (!pointsMesh) return -1;
     var w = window.innerWidth;
     var h = window.innerHeight;
     var pArr = pointsMesh.geometry.attributes.position.array;
     var bestIdx = -1;
     var bestScore = 1e9;
+    var maxD2 = isTouch ? 676.0 : 196.0;
     var v = new THREE.Vector3();
     var maxN = state.showAll ? state.nTotal : state.nBase;
 
@@ -779,7 +789,7 @@
       var dx = sx - clientX;
       var dy = sy - clientY;
       var d2 = dx * dx + dy * dy;
-      if (d2 <= 196.0) {
+      if (d2 <= maxD2) {
         var score = d2 - 34.0 * state.pr[i];
         if (score < bestScore) {
           bestScore = score;
@@ -834,8 +844,11 @@
       document.getElementById("node-card").classList.remove("open");
       setRaysForNode(-1, null);
       refreshColorsAndAlphas();
+      syncMobilePanelState();
       return;
     }
+    var hudMobClose = document.getElementById("hud");
+    if (hudMobClose) hudMobClose.classList.remove("mobile-open");
     if (idx >= state.nBase && !state.showAll) {
       state.showAll = true;
       document.getElementById("chk-all").checked = true;
@@ -987,6 +1000,7 @@
     setRaysForNode(idx, null);
     refreshColorsAndAlphas();
     document.getElementById("node-card").classList.add("open");
+    syncMobilePanelState();
   }
 
   function selectSubfield(sfId) {
@@ -1158,6 +1172,7 @@
     document.getElementById("btn-story").classList.toggle("active", turnOn);
     if (turnOn) {
       openDrawer("");
+      hud.classList.remove("mobile-open");
       hud.style.display = "none";
       sp.classList.add("open");
       renderStoryPanel();
@@ -1167,6 +1182,7 @@
       hud.style.display = "flex";
       document.getElementById("btn-explore").classList.add("active");
     }
+    syncMobilePanelState();
   }
 
   function renderStoryPanel() {
@@ -1266,12 +1282,15 @@
       drawer.classList.remove("open");
     } else {
       state.activeDrawer = name;
+      var hudEl = document.getElementById("hud");
+      if (hudEl) hudEl.classList.remove("mobile-open");
       drawer.classList.add("open");
       populateDrawer(name);
     }
     document.querySelectorAll("[data-drawer]").forEach(function (btn) {
       btn.classList.toggle("active", btn.getAttribute("data-drawer") === state.activeDrawer && !state.storyOpen);
     });
+    syncMobilePanelState();
   }
 
   function populateDrawer(name) {
@@ -1955,6 +1974,28 @@
       openDrawer("");
     };
 
+    var hudToggle = document.getElementById("hud-toggle");
+    var hudClose = document.getElementById("hud-close");
+    if (hudToggle) {
+      hudToggle.onclick = function () {
+        var hudEl = document.getElementById("hud");
+        var willOpen = !hudEl.classList.contains("mobile-open");
+        if (willOpen) {
+          if (state.storyOpen) toggleStoryMode(false);
+          if (state.activeDrawer) openDrawer("");
+          if (state.selectedNode >= 0) openNodeCard(-1);
+        }
+        hudEl.classList.toggle("mobile-open", willOpen);
+        syncMobilePanelState();
+      };
+    }
+    if (hudClose) {
+      hudClose.onclick = function () {
+        document.getElementById("hud").classList.remove("mobile-open");
+        syncMobilePanelState();
+      };
+    }
+
     document.getElementById("btn-story").onclick = function () {
       toggleStoryMode(!state.storyOpen);
     };
@@ -2086,23 +2127,71 @@
 
     dom.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
+    var activePointers = new Map();
+    var pinchDist = 0;
+    var pinchMidX = 0;
+    var pinchMidY = 0;
+    var multiTouchActive = false;
+
     dom.addEventListener("pointerdown", function (e) {
-      cam.dragging = true;
-      cam.panning = e.button === 2 || e.shiftKey;
-      cam.downX = e.clientX;
-      cam.downY = e.clientY;
-      cam.lastX = e.clientX;
-      cam.lastY = e.clientY;
-      cam.moved = false;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      if (dom.setPointerCapture) {
+        try { dom.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (activePointers.size === 2) {
+        var pts = Array.from(activePointers.values());
+        pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        pinchMidX = (pts[0].x + pts[1].x) * 0.5;
+        pinchMidY = (pts[0].y + pts[1].y) * 0.5;
+        multiTouchActive = true;
+        cam.moved = true;
+        cam.dragging = false;
+        tip.style.display = "none";
+        return;
+      }
+      if (activePointers.size === 1) {
+        multiTouchActive = false;
+        cam.dragging = true;
+        cam.panning = e.button === 2 || e.shiftKey;
+        cam.downX = e.clientX;
+        cam.downY = e.clientY;
+        cam.lastX = e.clientX;
+        cam.lastY = e.clientY;
+        cam.moved = false;
+      }
     });
 
     window.addEventListener("pointermove", function (e) {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+      }
+      if (activePointers.size === 2) {
+        var pts = Array.from(activePointers.values());
+        var curDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        var curMidX = (pts[0].x + pts[1].x) * 0.5;
+        var curMidY = (pts[0].y + pts[1].y) * 0.5;
+        if (pinchDist > 8 && curDist > 8) {
+          cam.goalRadius = Math.max(14.0, Math.min(145.0, cam.goalRadius * (pinchDist / curDist)));
+        }
+        var pdx = curMidX - pinchMidX;
+        var pdy = curMidY - pinchMidY;
+        var pScale = cam.radius * 0.0016;
+        cam.goalTx -= pdx * pScale * Math.cos(cam.theta);
+        cam.goalTz -= pdx * pScale * -Math.sin(cam.theta);
+        cam.goalTy += pdy * pScale;
+        pinchDist = curDist;
+        pinchMidX = curMidX;
+        pinchMidY = curMidY;
+        tip.style.display = "none";
+        return;
+      }
       if (cam.dragging) {
         var dx = e.clientX - cam.lastX;
         var dy = e.clientY - cam.lastY;
         cam.lastX = e.clientX;
         cam.lastY = e.clientY;
-        if (Math.hypot(e.clientX - cam.downX, e.clientY - cam.downY) > 4) {
+        var moveThresh = e.pointerType === "touch" ? 8 : 4;
+        if (Math.hypot(e.clientX - cam.downX, e.clientY - cam.downY) > moveThresh) {
           cam.moved = true;
         }
         if (cam.panning) {
@@ -2119,8 +2208,8 @@
         tip.style.display = "none";
         return;
       }
-      if (e.target !== dom) return;
-      var pIdx = pickNodeAtScreen(e.clientX, e.clientY);
+      if (e.pointerType === "touch" || e.target !== dom) return;
+      var pIdx = pickNodeAtScreen(e.clientX, e.clientY, false);
       state.hoveredNode = pIdx;
       dom.style.cursor = pIdx >= 0 ? "pointer" : "grab";
       if (pIdx >= 0) {
@@ -2146,13 +2235,30 @@
       }
     });
 
-    window.addEventListener("pointerup", function (e) {
-      if (cam.dragging && !cam.moved && e.target === dom && e.button === 0) {
-        var hit = pickNodeAtScreen(e.clientX, e.clientY);
+    function endPointer(e) {
+      var wasTouch = e.pointerType === "touch";
+      activePointers.delete(e.pointerId);
+      if (cam.dragging && !cam.moved && !multiTouchActive && e.target === dom && (e.button === 0 || wasTouch)) {
+        var hit = pickNodeAtScreen(e.clientX, e.clientY, wasTouch);
         openNodeCard(hit);
+        syncMobilePanelState();
       }
-      cam.dragging = false;
-    });
+      if (activePointers.size === 0) {
+        cam.dragging = false;
+        multiTouchActive = false;
+        pinchDist = 0;
+      } else if (activePointers.size === 1) {
+        var rem = Array.from(activePointers.values())[0];
+        cam.dragging = true;
+        cam.panning = false;
+        cam.lastX = rem.x;
+        cam.lastY = rem.y;
+        pinchDist = 0;
+      }
+    }
+
+    window.addEventListener("pointerup", endPointer);
+    window.addEventListener("pointercancel", endPointer);
 
     dom.addEventListener(
       "wheel",

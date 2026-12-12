@@ -60,12 +60,14 @@ html, body {
   position: fixed;
   inset: 0;
   z-index: 1;
+  touch-action: none;
 }
 
 #canvas-wrap canvas {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
 #labels {
@@ -879,4 +881,211 @@ html, body {
   line-height: 1.62;
   color: var(--fg-dim);
   margin: 0 0 12px 0;
+}
+
+.mobile-only {
+  display: none !important;
+}
+
+.hud-mobile-head {
+  display: none;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-body table.data-table {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 860px) {
+  html, body {
+    height: 100dvh;
+    font-size: 14px;
+  }
+
+  .mobile-only {
+    display: inline-flex !important;
+    align-items: center;
+  }
+
+  .hud-mobile-head {
+    display: flex !important;
+  }
+
+  #topbar {
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: calc(8px + env(safe-area-inset-top)) 10px 8px 10px;
+    background: linear-gradient(to bottom, var(--bg-elev) 78%, rgba(7, 10, 18, 0));
+  }
+
+  .brand {
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+  }
+
+  .brand-title {
+    font-size: 14px;
+  }
+
+  #hud-toggle {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .topnav {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 5px;
+    padding-bottom: 2px;
+  }
+
+  .topnav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-btn {
+    flex-shrink: 0;
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  #hud {
+    display: none !important;
+    top: calc(92px + env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    z-index: 26;
+    padding: 12px;
+  }
+
+  #hud.mobile-open {
+    display: flex !important;
+  }
+
+  #side-tabs,
+  #tooltip {
+    display: none !important;
+  }
+
+  #legend {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+    transform: none;
+    max-width: none;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 6px 10px;
+    gap: 10px;
+  }
+
+  #legend::-webkit-scrollbar {
+    display: none;
+  }
+
+  .leg-item {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  body.panel-open #legend {
+    display: none;
+  }
+
+  #drawer {
+    top: calc(90px + env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    border-radius: 12px;
+    z-index: 28;
+  }
+
+  .drawer-head {
+    padding: 11px 14px;
+  }
+
+  .drawer-title {
+    font-size: 14.5px;
+  }
+
+  .drawer-body {
+    padding: 12px 13px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pill-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+
+  .pill-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pill-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #node-card {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 60dvh;
+    padding: 13px;
+    border-radius: 12px;
+    z-index: 27;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #story-panel {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 44dvh;
+    padding: 12px;
+    border-radius: 12px;
+    z-index: 26;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .col-label {
+    font-size: 9.5px;
+    padding: 2px 6px;
+  }
+
+  .math-box {
+    font-size: 11.5px;
+    -webkit-overflow-scrolling: touch;
+  }
 }

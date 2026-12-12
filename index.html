@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Weighted Ensemble, Audited · 3D Literature &amp; Physics Atlas</title>
   <link rel="stylesheet" href="vendor/katex.min.css" />
   <link rel="stylesheet" href="styles.css" />
@@ -12,6 +12,7 @@
     <div class="brand">
       <span class="brand-title">Weighted Ensemble, Audited</span>
       <span class="brand-sub">1951 splitting &amp; 1980s Brownian roots to 2026 citation cylinder</span>
+      <button class="nav-btn mobile-only" id="hud-toggle" title="Toggle filters">Filters</button>
     </div>
     <nav class="topnav">
       <button class="nav-btn" id="btn-story" data-mode="story">Story</button>
@@ -28,6 +29,10 @@
   <aside id="story-panel"></aside>
 
   <aside id="hud">
+    <div class="hud-mobile-head mobile-only">
+      <span class="hud-section-label"><span>Controls &amp; Filters</span></span>
+      <button id="hud-close" class="card-close" title="Close">✕</button>
+    </div>
     <div class="search-wrap">
       <input
         id="search-input"
